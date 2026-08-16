@@ -1,0 +1,270 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --dominos-blue: #006491;
+  --dominos-blue-dark: #004b6e;
+  --dominos-blue-light: #0082BD;
+  --dominos-red: #E31837;
+  --dominos-red-hover: #c4122d;
+  --dominos-yellow: #F49800;
+  --dominos-bg: #F4F6F9;
+  --dominos-card: #FFFFFF;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --veg-color: #00875A;
+  --nonveg-color: #DE350B;
+  --border-light: #E2E8F0;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--dominos-bg);
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Base Utility Classes */
+.bg-dominos-blue { background-color: var(--dominos-blue); }
+.bg-dominos-red { background-color: var(--dominos-red); }
+.text-dominos-blue { color: var(--dominos-blue); }
+.text-dominos-red { color: var(--dominos-red); }
+
+/* Keyframe Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 15px rgba(227, 24, 55, 0.4); }
+  50% { box-shadow: 0 0 25px rgba(227, 24, 55, 0.8); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bounceSubtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-right {
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s infinite;
+}
+
+.animate-bounce-subtle {
+  animation: bounceSubtle 1.5s infinite;
+}
+
+/* Dietary Indicators */
+.diet-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  border: 1.5px solid;
+  padding: 2px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.diet-badge.veg {
+  border-color: var(--veg-color);
+}
+.diet-badge.veg::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--veg-color);
+}
+
+.diet-badge.nonveg {
+  border-color: var(--nonveg-color);
+}
+.diet-badge.nonveg::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid var(--nonveg-color);
+}
+
+/* Custom Glass Container */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Quick Action Chips inside Chat */
+.chat-chip {
+  background: #ffffff;
+  color: var(--dominos-blue);
+  border: 1.5px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.chat-chip:hover {
+  background: var(--dominos-blue);
+  color: #ffffff;
+  border-color: var(--dominos-blue);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 100, 145, 0.2);
+}
+
+/* Pizza Visual Builder Styles */
+.pizza-canvas {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  position: relative;
+  margin: 0 auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pizza-crust {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e29547 0%, #c47628 70%, #9e5b15 100%);
+  padding: 12px;
+  box-shadow: inset 0 0 15px rgba(0,0,0,0.3);
+}
+
+.pizza-sauce {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d12c1b 0%, #b81b0b 80%);
+  padding: 8px;
+}
+
+.pizza-cheese {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff1b0 0%, #fbd561 80%);
+  opacity: 0.92;
+  position: relative;
+  overflow: hidden;
+}
+
+.topping-dot {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  animation: fadeIn 0.3s ease;
+}
+
+/* Button & Controls */
+.btn-dominos-primary {
+  background: linear-gradient(135deg, var(--dominos-red) 0%, #C4122D 100%);
+  color: #ffffff;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(227, 24, 55, 0.25);
+}
+
+.btn-dominos-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(227, 24, 55, 0.35);
+}
+
+.btn-dominos-primary:active {
+  transform: translateY(0);
+}
+
+.btn-dominos-secondary {
+  background: #ffffff;
+  color: var(--dominos-blue);
+  font-weight: 700;
+  border: 1.5px solid var(--dominos-blue);
+  border-radius: var(--radius-md);
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-dominos-secondary:hover {
+  background: rgba(0, 100, 145, 0.05);
+  transform: translateY(-1px);
+}
