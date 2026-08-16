@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Domino's India – Smart AI Chatbot</title>
+  <meta name="description" content="Domino's India AI-powered pizza ordering chatbot. Search menu, customize pizzas, apply coupons, and track orders." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'dom-blue': '#006491',
+            'dom-blue-dk': '#004b6e',
+            'dom-red': '#E31837',
+            'dom-yellow': '#F49800',
+          },
+          fontFamily: { outfit: ['Outfit','sans-serif'], inter: ['Inter','sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #F4F6F9; }
+    h1,h2,h3,h4,h5 { font-family: 'Outfit', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes slideIn { from { transform:translateX(100%); } to { transform:translateX(0); } }
+    @keyframes pulse2 { 0%,100% { box-shadow:0 0 12px rgba(227,24,55,.4); } 50% { box-shadow:0 0 24px rgba(227,24,55,.8); } }
+    @keyframes bounce2 { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+    @keyframes dotBounce { 0%,80%,100% { transform:translateY(0); opacity:.4; } 40% { transform:translateY(-5px); opacity:1; } }
+
+    .fade-up  { animation: fadeUp .3s cubic-bezier(.16,1,.3,1) forwards; }
+    .slide-in { animation: slideIn .3s cubic-bezier(.16,1,.3,1) forwards; }
+    .pulse-glow { animation: pulse2 2s infinite; }
+    .bounce-s { animation: bounce2 1.5s infinite; }
+
+    .dot1 { animation: dotBounce 1.2s infinite 0s; }
+    .dot2 { animation: dotBounce 1.2s infinite .2s; }
+    .dot3 { animation: dotBounce 1.2s infinite .4s; }
+
+    .chip { display:inline-flex; align-items:center; gap:5px; padding:6px 13px; border-radius:20px; font-size:.78rem; font-weight:700; cursor:pointer; white-space:nowrap; border:1.5px solid #E2E8F0; background:#fff; color:#006491; transition:all .18s; }
+    .chip:hover { background:#006491; color:#fff; border-color:#006491; transform:translateY(-1px); box-shadow:0 4px 10px rgba(0,100,145,.2); }
+
+    .diet-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+    .veg-dot  { background:#00875A; }
+    .nv-dot   { background:#DE350B; clip-path: polygon(50% 0%, 0% 100%, 100% 100%); border-radius:0; }
+
+    .scroll-hide { overflow-x:auto; scrollbar-width:none; }
+    .scroll-hide::-webkit-scrollbar { display:none; }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+// ─────────────────────────────────────────────
+//  MENU DATA (Domino's India Catalog)
+// ─────────────────────────────────────────────
+const IMG = {
+  veg: 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=500&q=80',
+  nonveg: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=500&q=80',
+  sides: 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&w=500&q=80',
+  dessert: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=500&q=80',
+};
+
+const menuItems = [
+  // VEG PIZZAS
+  {id:'VP01',name:'Margherita',cat:'veg',diet:'Veg',price:{R:109,M:239,L:449},desc:'Classic delight with 100% real mozzarella cheese',spice:'Mild',img:'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=500&q=80'},
+  {id:'VP02',name:'Farmhouse',cat:'veg',diet:'Veg',price:{R:189,M:369,L:549},desc:'Delightful combination of onion, capsicum, tomato & grilled mushrooms',spice:'Mild',img:'https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?auto=format&fit=crop&w=500&q=80'},
+  {id:'VP03',name:'Peppy Paneer',cat:'veg',diet:'Veg',price:{R:189,M:369,L:549},desc:'Flavorful trio of paneer, crisp capsicum and red paprika',spice:'Medium',img:IMG.veg},
+  {id:'VP04',name:'Mexican Green Wave',cat:'veg',diet:'Veg',price:{R:189,M:369,L:549},desc:'Crunchy onions, capsicum, red paprika, jalapenos & herbs',spice:'Spicy',img:'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=500&q=80'},
+  {id:'VP05',name:'Deluxe Veggie',cat:'veg',diet:'Veg',price:{R:209,M:429,L:649},desc:'Loaded with capsicum, black olives, golden corn, red paprika & onion',spice:'Mild',img:'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=500&q=80'},
+  {id:'VP06',name:'Veg Extravaganza',cat:'veg',diet:'Veg',price:{R:259,M:489,L:729},desc:'The biggest ever veg pizza with 7 exotic toppings',spice:'Medium',img:'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=500&q=80'},
+  {id:'VP07',name:'Cheese N Corn',cat:'veg',diet:'Veg',price:{R:179,M:349,L:529},desc:'Tender sweet corn with triple cheese delight',spice:'Mild',img:'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?auto=format&fit=crop&w=500&q=80'},
+  // NON-VEG PIZZAS
+  {id:'NV01',name:'Chicken Sausage',cat:'nonveg',diet:'Non-Veg',price:{R:189,M:339,L:539},desc:'American classic! Spicy herbed chicken sausage',spice:'Medium',img:'https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=500&q=80'},
+  {id:'NV02',name:'Pepper Barbecue Chicken',cat:'nonveg',diet:'Non-Veg',price:{R:209,M:389,L:589},desc:'Juicy grilled chicken with smoky BBQ sauce',spice:'Medium',img:'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=500&q=80'},
+  {id:'NV03',name:'Chicken Golden Delight',cat:'nonveg',diet:'Non-Veg',price:{R:209,M:409,L:609},desc:'Tender grilled chicken with golden corn & herbs',spice:'Mild',img:'https://images.unsplash.com/photo-1541745537411-b8046dc6d66c?auto=format&fit=crop&w=500&q=80'},
+  {id:'NV04',name:'Non Veg Supreme',cat:'nonveg',diet:'Non-Veg',price:{R:249,M:469,L:699},desc:'Loaded with chicken sausage, spicy chicken & capsicum',spice:'Spicy',img:'https://images.unsplash.com/photo-1594007654729-407eedc4be65?auto=format&fit=crop&w=500&q=80'},
+  {id:'NV05',name:'Chicken Dominator',cat:'nonveg',diet:'Non-Veg',price:{R:279,M:519,L:779},desc:'Loaded with double chicken strips + premium toppings',spice:'Spicy',img:'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?auto=format&fit=crop&w=500&q=80'},
+  // PIZZA MANIA
+  {id:'PM01',name:'Classic Herb (Mania)',cat:'mania',diet:'Veg',price:{R:49},desc:'Herb Seasoning, Mozzarella',spice:'Mild',img:IMG.veg},
+  {id:'PM02',name:'Onion (Mania)',cat:'mania',diet:'Veg',price:{R:69},desc:'Onion, Mozzarella',spice:'Mild',img:IMG.veg},
+  {id:'PM03',name:'Golden Corn (Mania)',cat:'mania',diet:'Veg',price:{R:89},desc:'Sweet Golden Corn, Mozzarella',spice:'Mild',img:IMG.veg},
+  {id:'PM04',name:'Chicken Classic (Mania)',cat:'mania',diet:'Non-Veg',price:{R:79},desc:'Chicken Sausage, Mozzarella',spice:'Mild',img:IMG.nonveg},
+  // SIDES
+  {id:'SP01',name:'Garlic Breadsticks',cat:'sides',diet:'Veg',price:{S:119},desc:'1 Order (2 Breadsticks)',spice:'Mild',img:'https://images.unsplash.com/photo-1619860860774-1ea7c13f1443?auto=format&fit=crop&w=500&q=80'},
+  {id:'SP02',name:'Stuffed Garlic Bread',cat:'sides',diet:'Veg',price:{S:149},desc:'Filled with cheese & herbs',spice:'Mild',img:IMG.sides},
+  {id:'SP03',name:'Pasta Arrabiata',cat:'sides',diet:'Veg',price:{S:129},desc:'Penne in spicy arrabiata sauce',spice:'Spicy',img:IMG.sides},
+  {id:'SP04',name:'Chicken Wings',cat:'sides',diet:'Non-Veg',price:{S:169},desc:'6 pieces, crispy & spiced',spice:'Spicy',img:IMG.nonveg},
+  // DESSERTS & DRINKS
+  {id:'DD01',name:'Choco Lava Cake',cat:'desserts',diet:'Veg',price:{S:109},desc:'Warm molten chocolate cake',spice:'Sweet',img:'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=500&q=80'},
+  {id:'DD02',name:'Pepsi 475ml',cat:'desserts',diet:'Veg',price:{S:60},desc:'Chilled refreshing Pepsi',spice:'Sweet',img:'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80'},
+  {id:'DD03',name:'7UP 475ml',cat:'desserts',diet:'Veg',price:{S:60},desc:'Cool citrus refresher',spice:'Sweet',img:IMG.dessert},
+  {id:'DD04',name:'Cornetto Vanilla',cat:'desserts',diet:'Veg',price:{S:50},desc:'Classic vanilla ice-cream cone',spice:'Sweet',img:IMG.dessert},
+];
+
+const coupons = [
+  {code:'DOM50',label:'50% OFF',detail:'Up to ₹100 off on orders ≥ ₹300',min:300,fn:s=>Math.min(s*.5,100),tag:'POPULAR'},
+  {code:'CHEESEBURST',label:'FREE CRUST',detail:'Free Cheese Burst upgrade on Medium pizza ≥ ₹400',min:400,fn:()=>139,tag:'CHEESE'},
+  {code:'EVERYDAY200',label:'₹200 OFF',detail:'Flat ₹200 off on orders ≥ ₹600',min:600,fn:()=>200,tag:'PARTY'},
+  {code:'FREEDESSERT',label:'FREE DESSERT',detail:'Free Choco Lava Cake on orders ≥ ₹350',min:350,fn:()=>109,tag:'SWEET'},
+];
+
+const stores = ['Connaught Place, New Delhi','Indiranagar, Bengaluru','Bandra West, Mumbai','Park Street, Kolkata','Jubilee Hills, Hyderabad'];
+
+// ─────────────────────────────────────────────
+//  CHATBOT ENGINE
+// ─────────────────────────────────────────────
+function processMsg(raw, ctx={}) {
+  const t = raw.toLowerCase().trim();
+  const has = (...kws) => kws.some(k => t.includes(k));
+  const mk = (text,chips=[],items=[],action=null) => ({
+    id:'b'+Date.now(), sender:'bot', text, chips, items, action,
+    time: new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+  });
+
+  // greeting
+  if (has('hi','hello','hey','namaste','start','help','menu','options'))
+    return mk(`👋 **Namaste! I'm Domino's AI Assistant.**\nI can help you explore our menu, find deals, customize pizzas, or track orders!`,
+      [{l:'🥦 Veg Pizzas',i:'veg pizzas'},{l:'🍗 Non-Veg Pizzas',i:'non veg pizzas'},{l:'⚡ Under ₹300',i:'pizzas under 300'},
+       {l:'🛠️ Custom Builder',a:'BUILDER'},{l:'🏷️ Coupons',i:'coupons'},{l:'🛵 Track Order',i:'track order'}]);
+
+  // track order
+  if (has('track','order status','where is my order','delivery'))
+    return mk(`🛵 No active order found. Want to browse our menu and place a fresh order?`,
+      [{l:'🍕 Browse Menu',i:'show menu'},{l:'🏷️ See Deals',i:'coupons'}]);
+
+  // price ceiling
+  const pm = t.match(/(?:under|below|less than|within|budget|around)\s*(?:₹|rs\.?|inr)?\s*(\d+)/i);
+  if (pm || has('cheap','budget','affordable')) {
+    const max = pm ? +pm[1] : 300;
+    const hits = menuItems.filter(i => (i.price.M || i.price.R || i.price.S) <= max);
+    return mk(`💰 Domino's picks **under ₹${max}**:`, [{l:'🏷️ Apply Coupon',i:'coupons'}], hits.slice(0,4));
+  }
+
+  // spicy
+  if (has('spicy','hot','chilli','fiery','mexican','pepper'))
+    return mk(`🌶️ Spicy picks for you:`,
+      [{l:'🧀 Add Cheese Burst',i:'cheese burst'},{l:'🥤 Add Drinks',i:'drinks'}],
+      menuItems.filter(i => i.spice==='Spicy').slice(0,4));
+
+  // veg pizzas
+  if (has('veg pizza','vegetarian','paneer','farmhouse','margherita','corn'))
+    return mk(`🥦 Our freshest **Veg Pizzas**:`,
+      [{l:'💰 Veg under ₹250',i:'veg under 250'},{l:'🛠️ Customize',a:'BUILDER'},{l:'🏷️ Deals',i:'coupons'}],
+      menuItems.filter(i=>i.cat==='veg').slice(0,4));
+
+  // veg (generic)
+  if (has('veg','vegetarian') && !has('non'))
+    return mk(`🥦 **Veg Pizzas for you**:`,
+      [{l:'🏷️ Apply Coupon',i:'coupons'},{l:'🛠️ Customize',a:'BUILDER'}],
+      menuItems.filter(i=>i.diet==='Veg').slice(0,4));
+
+  // non-veg
+  if (has('non veg','nonveg','chicken','meat','sausage','barbecue','barbeque','bbq'))
+    return mk(`🍗 Premium **Non-Veg Pizzas**:`,
+      [{l:'🔥 Spicy Non-Veg',i:'spicy non veg'},{l:'💰 Non-Veg under ₹350',i:'non veg under 350'}],
+      menuItems.filter(i=>i.cat==='nonveg').slice(0,4));
+
+  // pizza mania
+  if (has('mania','49','cheap pizza','budget pizza','small'))
+    return mk(`⚡ **Pizza Mania** – starting at just ₹49!`,
+      [{l:'🥤 Add Drinks',i:'drinks'}],
+      menuItems.filter(i=>i.cat==='mania'));
+
+  // desserts / drinks
+  if (has('dessert','choco','lava','cake','sweet','pepsi','drink','beverage','7up','cornetto'))
+    return mk(`🍫 **Desserts & Drinks** to complete your meal:`,
+      [{l:'🎟️ Free Dessert Coupon',i:'freedessert coupon'}],
+      menuItems.filter(i=>i.cat==='desserts'));
+
+  // sides
+  if (has('side','garlic','bread','pasta','wings','starter'))
+    return mk(`🥖 **Sides & Pastas** – freshly made:`,
+      [{l:'🍕 Back to Pizzas',i:'veg pizzas'}],
+      menuItems.filter(i=>i.cat==='sides'));
+
+  // coupons
+  if (has('coupon','offer','discount','promo','deal','code'))
+    return mk(`🏷️ **Active Domino's Promo Codes** today:`,
+      coupons.map(c=>({l:`🎟️ ${c.code}`,a:'COUPON',code:c.code})));
+
+  // custom builder
+  if (has('custom','customize','make my','create','build','crust','topping'))
+    return mk(`🛠️ Want to build your dream pizza? Click below to open the Custom Pizza Builder:`,
+      [{l:'🎨 Open Pizza Builder',a:'BUILDER'}]);
+
+  // store / delivery
+  if (has('store','location','outlet','near me','30 min','guarantee','address'))
+    return mk(`📍 **Delivery Info**\n- 30-Minute Hot Fresh Delivery Guarantee\n- Free delivery on orders ≥ ₹300\n- Support: **1800-208-1234**`,
+      [{l:'🍕 Order Now',i:'veg pizzas'}]);
+
+  // payments
+  if (has('payment','upi','cash','cod','card','refund','cancel'))
+    return mk(`💳 **Payments Accepted**: UPI (GPay/PhonePe/Paytm), Credit/Debit Cards, Net Banking, Cash on Delivery.\n**Refunds** processed within 24 hrs.`,
+      [{l:'🍕 Browse Menu',i:'veg pizzas'}]);
+
+  // exact match
+  const exact = menuItems.filter(i=>i.name.toLowerCase().includes(t)||t.includes(i.name.toLowerCase()));
+  if (exact.length>0)
+    return mk(`🍕 Found **"${raw}"** in our menu:`,
+      [{l:'🛠️ Customize Pizza',a:'BUILDER'},{l:'🥤 Add Drinks',i:'drinks'}], exact.slice(0,4));
+
+  // fallback
+  return mk(`🤔 I didn't catch that. Try asking about our menu, deals, or a specific pizza!`,
+    [{l:'🥦 Veg Pizzas',i:'veg pizzas'},{l:'🍗 Non-Veg Pizzas',i:'non veg pizzas'},
+     {l:'🏷️ Coupons',i:'coupons'},{l:'🛠️ Pizza Builder',a:'BUILDER'}]);
+}
+
+// ─────────────────────────────────────────────
+//  COMPONENTS
+// ─────────────────────────────────────────────
+
+// Diet indicator
+function DietDot({diet}) {
+  return <span className={`diet-dot ${diet==='Veg'?'veg-dot':'nv-dot'} mr-1`}/>;
+}
+
+// Pizza Card (used in chat + main menu)
+function PizzaCard({item, onAdd, compact=false}) {
+  const [size, setSize] = useState(item.price.M?'M':item.price.R?'R':'S');
+  const price = item.price[size] || item.price.R || item.price.S;
+
+  return (
+    <div className={`bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all group ${compact?'flex items-center gap-3 p-2.5':'flex flex-col'}`}>
+      {!compact && (
+        <div className="relative h-40 overflow-hidden bg-slate-100">
+          <img src={item.img} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+          <span className={`absolute top-2 left-2 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${item.diet==='Veg'?'bg-emerald-100 text-emerald-800':'bg-rose-100 text-rose-800'}`}>
+            <DietDot diet={item.diet}/>{item.diet}
+          </span>
+          {item.spice==='Spicy'&&<span className="absolute top-2 right-2 text-[10px] font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">🌶️ Spicy</span>}
+        </div>
+      )}
+
+      {compact ? (
+        <>
+          <img src={item.img} alt={item.name} className="w-12 h-12 rounded-xl object-cover shrink-0"/>
+          <div className="flex-1 min-w-0">
+            <h4 className="font-extrabold text-xs text-slate-900 truncate flex items-center"><DietDot diet={item.diet}/>{item.name}</h4>
+            <p className="text-[11px] text-slate-500 truncate">{item.desc}</p>
+            <span className="font-black text-xs text-dom-blue">₹{price}</span>
+          </div>
+          <button onClick={()=>onAdd({...item,size,price})} className="bg-dom-red text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shrink-0 hover:bg-red-700 transition flex items-center gap-1">
+            + Add
+          </button>
+        </>
+      ) : (
+        <div className="p-3 flex flex-col flex-1">
+          <div className="flex justify-between gap-2 mb-1">
+            <h3 className="font-extrabold text-sm text-slate-900 leading-snug">{item.name}</h3>
+            <span className="font-black text-base text-slate-900 shrink-0">₹{price}</span>
+          </div>
+          <p className="text-xs text-slate-500 line-clamp-2 mb-2 flex-1">{item.desc}</p>
+
+          {(item.price.R && item.price.M && item.price.L) && (
+            <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg mb-3">
+              {[['R','Reg'],['M','Med'],['L','Lrg']].map(([k,l])=>(
+                <button key={k} onClick={()=>setSize(k)}
+                  className={`py-1 text-[11px] font-bold rounded transition ${size===k?'bg-dom-blue text-white':'text-slate-600 hover:bg-slate-200'}`}>
+                  {l} (₹{item.price[k]})
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button onClick={()=>onAdd({...item,size,price})}
+            className="w-full bg-dom-red hover:bg-red-700 text-white text-xs font-bold py-2 rounded-xl transition flex items-center justify-center gap-1 shadow">
+            + Add to Cart
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Cart Drawer
+function CartDrawer({cart, isOpen, onClose, onQty, appliedCoupon, setAppliedCoupon, onCheckout}) {
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+
+  const sub = cart.reduce((a,i)=>a+i.price*i.qty,0);
+  let disc = 0;
+  if(appliedCoupon) disc = Math.round(appliedCoupon.fn(sub));
+  const del = sub>=300||sub===0?0:35;
+  const gst = Math.round((sub-disc)*0.05);
+  const total = Math.max(0, sub-disc+del+gst);
+
+  function applyCode(c=code) {
+    setErr('');
+    const found = coupons.find(x=>x.code===c.toUpperCase().trim());
+    if(!found){setErr('Invalid code. Try DOM50, CHEESEBURST, EVERYDAY200 or FREEDESSERT.');return;}
+    if(sub<found.min){setErr(`Min order ₹${found.min} required for ${found.code}.`);return;}
+    setAppliedCoupon(found); setCode('');
+  }
+
+  if(!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 flex justify-end fade-up">
+      <div className="w-full max-w-md bg-white h-full flex flex-col slide-in shadow-2xl border-l border-slate-200">
+        {/* header */}
+        <div className="bg-dom-blue text-white px-5 py-4 flex items-center justify-between">
+          <h2 className="font-extrabold text-base">🛒 Your Pizza Basket</h2>
+          <button onClick={onClose} className="text-slate-200 hover:text-white text-xl leading-none">✕</button>
+        </div>
+
+        {/* items */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+          {cart.length===0 ? (
+            <div className="text-center py-14">
+              <p className="text-5xl mb-4">🛒</p>
+              <h3 className="font-bold text-slate-800 mb-1">Your cart is empty</h3>
+              <p className="text-xs text-slate-500 mb-4">Browse our menu and add some pizzas!</p>
+              <button onClick={onClose} className="bg-dom-red text-white text-xs font-bold px-5 py-2 rounded-xl">Browse Menu</button>
+            </div>
+          ) : cart.map((item,idx)=>(
+            <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3">
+              <img src={item.img} alt={item.name} className="w-14 h-14 rounded-xl object-cover shrink-0"/>
+              <div className="flex-1 min-w-0">
+                <h4 className="font-extrabold text-sm text-slate-900 truncate"><DietDot diet={item.diet}/>{item.name}</h4>
+                <p className="text-[11px] text-slate-500">{item.size==='R'?'Regular':item.size==='M'?'Medium':item.size==='L'?'Large':'Std'}</p>
+                <span className="font-black text-xs text-dom-blue">₹{item.price*item.qty}</span>
+              </div>
+              <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-xl">
+                <button onClick={()=>onQty(idx,item.qty-1)} className="text-slate-600 hover:text-dom-red font-bold text-base w-5 text-center">−</button>
+                <span className="font-extrabold text-xs w-4 text-center">{item.qty}</span>
+                <button onClick={()=>onQty(idx,item.qty+1)} className="text-slate-600 hover:text-dom-blue font-bold text-base w-5 text-center">+</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* footer */}
+        {cart.length>0&&(
+          <div className="bg-white p-4 border-t border-slate-200 space-y-3">
+            {/* coupon */}
+            <div>
+              <div className="flex gap-2">
+                <input value={code} onChange={e=>setCode(e.target.value)} placeholder="Coupon code (e.g. DOM50)"
+                  className="flex-1 bg-slate-100 text-slate-900 text-xs font-bold px-3 py-2 rounded-xl outline-none uppercase border border-slate-200"/>
+                <button onClick={()=>applyCode()} className="text-dom-blue border border-dom-blue text-xs font-bold px-4 py-2 rounded-xl hover:bg-blue-50 transition">Apply</button>
+              </div>
+              {err&&<p className="text-[11px] text-dom-red font-bold mt-1">{err}</p>}
+              {appliedCoupon&&<p className="text-[11px] text-emerald-700 font-bold mt-1">✅ {appliedCoupon.code} applied (−₹{disc}) <button onClick={()=>setAppliedCoupon(null)} className="underline ml-1 opacity-70">remove</button></p>}
+            </div>
+            {/* bill */}
+            <div className="space-y-1 text-xs text-slate-600 border-t border-slate-100 pt-2">
+              <div className="flex justify-between"><span>Subtotal</span><span className="font-semibold text-slate-900">₹{sub}</span></div>
+              {disc>0&&<div className="flex justify-between text-emerald-600 font-bold"><span>Discount</span><span>−₹{disc}</span></div>}
+              <div className="flex justify-between"><span>Delivery</span><span className={`font-semibold ${del===0?'text-emerald-600 font-bold':''}`}>{del===0?'FREE':'₹'+del}</span></div>
+              <div className="flex justify-between"><span>GST (5%)</span><span className="font-semibold">₹{gst}</span></div>
+              <div className="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                <span>Grand Total</span><span className="text-dom-blue">₹{total}</span>
+              </div>
+            </div>
+            <button onClick={()=>onCheckout(total)} className="w-full bg-dom-red hover:bg-red-700 text-white font-extrabold py-3 rounded-xl text-sm transition shadow-lg">
+              🍕 Place Order · ₹{total} →
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Custom Pizza Builder
+function PizzaBuilder({onClose, onAdd}) {
+  const crusts = [
+    {id:'ht',name:'New Hand Tossed',extra:{R:0,M:0,L:0},desc:'Classic crispy edges'},
+    {id:'cb',name:'Cheese Burst',extra:{R:99,M:139,L:179},desc:'Molten cheese inside'},
+    {id:'wt',name:'Wheat Thin',extra:{R:40,M:50,L:60},desc:'Light crispy whole wheat'},
+    {id:'fp',name:'Fresh Pan',extra:{R:30,M:40,L:50},desc:'Thick butter-brushed'},
+  ];
+  const basePrices = {R:149,M:299,L:449};
+  const toppings = [
+    {n:'Extra Cheese',p:75},{n:'Paneer Cubes',p:60},{n:'Grilled Mushrooms',p:50},
+    {n:'Jalapenos',p:45},{n:'Golden Corn',p:35},{n:'Black Olives',p:45}
+  ];
+
+  const [size,setSize] = useState('M');
+  const [crust,setCrust] = useState('ht');
+  const [sel,setSel] = useState([]);
+
+  const crustObj = crusts.find(c=>c.id===crust);
+  const crustExtra = crustObj?.extra[size]||0;
+  const toppingExtra = sel.reduce((a,n)=>{const t=toppings.find(x=>x.n===n);return a+(t?t.p:0);},0);
+  const total = basePrices[size]+crustExtra+toppingExtra;
+
+  function toggleTop(n) { setSel(s=>s.includes(n)?s.filter(x=>x!==n):[...s,n]); }
+
+  function handleAdd() {
+    onAdd({
+      id:'custom_'+Date.now(), name:`Custom Pizza (${crustObj.name})`,
+      cat:'veg', diet:'Veg',
+      img:'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=500&q=80',
+      price: total, qty:1, size,
+      desc:`${crustObj.name} · ${sel.join(', ')||'No extra toppings'}`
+    });
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 fade-up overflow-y-auto">
+      <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-4">
+        {/* header */}
+        <div className="bg-dom-blue text-white px-6 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-extrabold">🛠️ Pizza Crafting Studio</h2>
+            <p className="text-xs text-blue-200">Build your perfect Domino's pizza</p>
+          </div>
+          <button onClick={onClose} className="text-slate-200 hover:text-white text-2xl leading-none">✕</button>
+        </div>
+
+        {/* visual pizza */}
+        <div className="bg-gradient-to-b from-slate-50 to-amber-50 p-5 text-center border-b border-slate-200">
+          <div className="w-40 h-40 rounded-full mx-auto shadow-xl mb-3" style={{background:'radial-gradient(circle,#e29547,#c47628 70%,#9e5b15)'}}>
+            <div className="w-full h-full rounded-full p-3" style={{background:'radial-gradient(circle,#d12c1b,#b81b0b)'}}>
+              <div className="w-full h-full rounded-full flex flex-wrap content-center justify-center gap-1 p-3 relative" style={{background:'radial-gradient(circle,#fff1b0,#fbd561)'}}>
+                {sel.map((t,i)=>(
+                  <span key={i} className="text-[9px] font-bold bg-slate-800/80 text-white px-1 py-0.5 rounded absolute shadow"
+                    style={{top:`${20+i*14}%`,left:`${15+i*12}%`}}>{t.split(' ')[0][0]}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="font-extrabold text-slate-900">Custom Domino's Pizza</p>
+          <p className="text-xs text-slate-500">{size==='R'?'Regular':'Medium'} · {crustObj?.name} · {sel.length} extra toppings</p>
+        </div>
+
+        {/* options */}
+        <div className="p-5 space-y-5 max-h-[50vh] overflow-y-auto">
+          {/* size */}
+          <div>
+            <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wide mb-2">1. Choose Size</p>
+            <div className="grid grid-cols-3 gap-2">
+              {[['R','Regular','Serves 1'],['M','Medium','Serves 2'],['L','Large','Serves 4']].map(([k,l,d])=>(
+                <button key={k} onClick={()=>setSize(k)} className={`p-2.5 rounded-xl border text-left transition ${size===k?'border-dom-blue bg-blue-50 ring-2 ring-blue-200':'border-slate-200 hover:border-slate-300'}`}>
+                  <span className="font-extrabold text-sm block">{l}</span>
+                  <span className="text-[11px] text-slate-500">{d}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* crust */}
+          <div>
+            <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wide mb-2">2. Choose Crust</p>
+            <div className="grid grid-cols-2 gap-2">
+              {crusts.map(c=>{const ex=c.extra[size]||0; return (
+                <button key={c.id} onClick={()=>setCrust(c.id)} className={`p-2.5 rounded-xl border text-left transition flex justify-between ${crust===c.id?'border-dom-blue bg-blue-50 ring-2 ring-blue-200':'border-slate-200 hover:border-slate-300'}`}>
+                  <div><span className="font-extrabold text-xs block">{c.name}</span><span className="text-[10px] text-slate-500">{c.desc}</span></div>
+                  {ex>0?<span className="text-[10px] text-dom-red font-bold bg-red-50 px-1.5 rounded border border-red-100 h-fit">+₹{ex}</span>
+                      :<span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-1.5 rounded h-fit">Free</span>}
+                </button>
+              );})}
+            </div>
+          </div>
+
+          {/* toppings */}
+          <div>
+            <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wide mb-2">3. Add Toppings</p>
+            <div className="grid grid-cols-2 gap-2">
+              {toppings.map(tp=>(
+                <button key={tp.n} onClick={()=>toggleTop(tp.n)} className={`p-2.5 rounded-xl border text-left flex justify-between items-center text-xs font-bold transition ${sel.includes(tp.n)?'border-emerald-500 bg-emerald-50 text-emerald-900':'border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                  <span>{sel.includes(tp.n)?'✓ ':''}{tp.n}</span>
+                  <span className="text-[10px] text-slate-400">+₹{tp.p}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* footer */}
+        <div className="bg-slate-50 px-5 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs text-slate-500">Total Price</p>
+            <p className="text-2xl font-black text-slate-900">₹{total}</p>
+          </div>
+          <button onClick={handleAdd} className="bg-dom-red hover:bg-red-700 text-white font-extrabold text-sm px-6 py-3 rounded-xl transition shadow-lg">
+            Add to Cart →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Order Tracker
+function OrderTracker({order, onClose}) {
+  const [step, setStep] = useState(1);
+  const [progress, setProgress] = useState(25);
+  const [eta, setEta] = useState(24);
+
+  useEffect(()=>{
+    const t1=setTimeout(()=>{setStep(2);setProgress(50);setEta(18);},5000);
+    const t2=setTimeout(()=>{setStep(3);setProgress(75);setEta(10);},12000);
+    const t3=setTimeout(()=>{setStep(4);setProgress(98);setEta(4);},20000);
+    return()=>{clearTimeout(t1);clearTimeout(t2);clearTimeout(t3);};
+  },[]);
+
+  const stages = [
+    {id:1,icon:'✅',title:'Order Confirmed',sub:'Received & sent to kitchen'},
+    {id:2,icon:'🔥',title:'Baking in Oven',sub:'Pizzas baking at 240°C'},
+    {id:3,icon:'📦',title:'Quality Check',sub:'Inspected & heat-sealed'},
+    {id:4,icon:'🏍️',title:'Out for Delivery',sub:'Rider on the way to you'},
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 fade-up">
+      <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-dom-blue text-white px-6 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-extrabold">🛵 Live Delivery Tracker</h2>
+            <p className="text-xs text-blue-200">Order #{order.id} · Placed at {order.time}</p>
+          </div>
+          <button onClick={onClose} className="text-slate-200 hover:text-white text-2xl leading-none">✕</button>
+        </div>
+
+        <div className="p-5 space-y-5">
+          {/* ETA */}
+          <div className="bg-gradient-to-r from-dom-blue to-blue-900 rounded-2xl p-4 text-white flex items-center justify-between">
+            <div>
+              <p className="text-xs text-blue-200 font-bold uppercase mb-1">Estimated Delivery</p>
+              <p className="text-3xl font-black text-dom-yellow">{eta} <span className="text-sm font-semibold text-white">MINS</span></p>
+              <p className="text-xs text-blue-200">30-Min Guarantee Active</p>
+            </div>
+            <span className="text-5xl bounce-s">⏱️</span>
+          </div>
+
+          {/* progress bar */}
+          <div>
+            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1.5"><span>PROGRESS</span><span>{progress}%</span></div>
+            <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200 p-0.5">
+              <div className="bg-gradient-to-r from-dom-red to-rose-500 h-full rounded-full transition-all duration-700" style={{width:`${progress}%`}}/>
+            </div>
+          </div>
+
+          {/* stages */}
+          <div className="space-y-2.5">
+            {stages.map(s=>{
+              const done=step>=s.id; const cur=step===s.id;
+              return (
+                <div key={s.id} className={`p-3.5 rounded-2xl border flex items-center gap-3 transition ${cur?'bg-blue-50 border-dom-blue ring-2 ring-blue-200':done?'bg-emerald-50 border-emerald-200':'bg-slate-50 border-slate-200 opacity-50'}`}>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 ${done?'bg-emerald-600':'bg-slate-200'}`}>{s.icon}</div>
+                  <div className="flex-1">
+                    <h4 className="font-extrabold text-sm text-slate-900">{s.title}</h4>
+                    <p className="text-xs text-slate-500">{s.sub}</p>
+                  </div>
+                  {done&&<span className={`text-[10px] font-extrabold px-2 py-1 rounded-full ${cur?'bg-blue-100 text-blue-800':'bg-emerald-100 text-emerald-800'}`}>{cur?'IN PROGRESS':'DONE'}</span>}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* rider info */}
+          <div className="bg-slate-50 rounded-2xl p-4 flex items-center justify-between border border-slate-200">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-slate-900 text-white font-black flex items-center justify-center">R</div>
+              <div>
+                <h4 className="font-bold text-sm text-slate-900">Ramesh Kumar</h4>
+                <p className="text-[11px] text-slate-500">300+ ⭐ Deliveries</p>
+              </div>
+            </div>
+            <button className="text-dom-blue border border-dom-blue text-xs font-bold px-3 py-1.5 rounded-xl hover:bg-blue-50 transition">📞 Call</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Chat Widget
+function ChatWidget({onAddToCart, onOpenBuilder, onApplyCoupon}) {
+  const [msgs, setMsgs] = useState([{
+    id:'welcome', sender:'bot',
+    text:`👋 **Namaste! I'm Domino's AI Assistant.**\nSearch pizzas, apply coupons, customize your order, or track delivery!`,
+    chips:[
+      {l:'🥦 Veg Pizzas',i:'veg pizzas'},{l:'🍗 Non-Veg Pizzas',i:'non veg pizzas'},
+      {l:'⚡ Under ₹300',i:'pizzas under 300'},{l:'🛠️ Custom Builder',a:'BUILDER'},
+      {l:'🏷️ Coupons',i:'coupons'},{l:'🛵 Track Order',i:'track order'}
+    ],
+    time: new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+  }]);
+  const [input, setInput] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [tts, setTts] = useState(false);
+  const bottom = useRef(null);
+
+  useEffect(()=>{ bottom.current?.scrollIntoView({behavior:'smooth'}); },[msgs,typing]);
+
+  function send(txt=input) {
+    if(!txt.trim()) return;
+    const userMsg = {id:'u'+Date.now(), sender:'user', text:txt, time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+    setMsgs(p=>[...p,userMsg]);
+    setInput('');
+    setTyping(true);
+    setTimeout(()=>{
+      const r = processMsg(txt);
+      setMsgs(p=>[...p,r]);
+      setTyping(false);
+      if(tts && 'speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(r.text.replace(/[*_#`]/g,''));
+        u.lang='en-IN'; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      }
+    }, 550);
+  }
+
+  function handleChip(chip) {
+    if(chip.a==='BUILDER') onOpenBuilder();
+    else if(chip.a==='COUPON') { onApplyCoupon(chip.code); setMsgs(p=>[...p,{id:'b'+Date.now(),sender:'bot',text:`✅ Promo code **${chip.code}** applied to cart!`,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}]); }
+    else if(chip.i) send(chip.i);
+  }
+
+  function voice() {
+    const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){alert('Use Google Chrome for voice recognition!');return;}
+    const r=new SR(); r.lang='en-IN';
+    r.onstart=()=>setListening(true);
+    r.onend=()=>setListening(false);
+    r.onerror=()=>setListening(false);
+    r.onresult=e=>{const t=e.results[0][0].transcript;setInput(t);send(t);};
+    r.start();
+  }
+
+  function fmtBold(text) {
+    return text.split(/(\*\*.*?\*\*)/g).map((p,i)=>
+      p.startsWith('**')&&p.endsWith('**')
+        ? <strong key={i} className="font-extrabold text-slate-900">{p.slice(2,-2)}</strong>
+        : p
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full bg-white">
+      {/* Chat header */}
+      <div className="bg-dom-blue text-white px-4 py-3 flex items-center justify-between shadow">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <div className="w-9 h-9 rounded-full bg-dom-red flex items-center justify-center text-lg">🤖</div>
+            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-dom-blue rounded-full"></span>
+          </div>
+          <div>
+            <h3 className="font-extrabold text-sm leading-tight">Domino's AI Assistant ✨</h3>
+            <span className="text-[10px] text-blue-200">Online · 30-Min Delivery Support</span>
+          </div>
+        </div>
+        <button onClick={()=>setTts(!tts)} className={`text-[11px] font-bold px-2 py-1 rounded-lg transition ${tts?'bg-blue-800 text-dom-yellow':'text-blue-200 hover:bg-blue-800'}`} title="Toggle Voice Readout">
+          {tts?'🔊':'🔇'}
+        </button>
+      </div>
+
+      {/* messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+        {msgs.map(msg=>(
+          <div key={msg.id} className={`flex flex-col ${msg.sender==='user'?'items-end':'items-start'} fade-up`}>
+            <div className={`max-w-[88%] rounded-2xl p-3.5 shadow-sm text-xs sm:text-sm ${msg.sender==='user'?'bg-dom-blue text-white rounded-br-sm':'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'}`}>
+              <div className="space-y-1 whitespace-pre-wrap">
+                {msg.text.split('\n').map((line,i)=><p key={i}>{fmtBold(line)}</p>)}
+              </div>
+
+              {/* Embedded item cards */}
+              {msg.items?.length>0&&(
+                <div className="mt-3 space-y-2 pt-2 border-t border-slate-100">
+                  {msg.items.map(item=>(
+                    <PizzaCard key={item.id} item={item} onAdd={onAddToCart} compact/>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* chips */}
+            {msg.chips?.length>0&&(
+              <div className="mt-2 flex flex-wrap gap-1.5 max-w-[95%]">
+                {msg.chips.map((chip,i)=>(<button key={i} className="chip" onClick={()=>handleChip(chip)}>{chip.l}</button>))}
+              </div>
+            )}
+
+            <span className="text-[9px] text-slate-400 mt-1 px-1">{msg.time}</span>
+          </div>
+        ))}
+
+        {typing&&(
+          <div className="flex items-center gap-2 bg-white border border-slate-200 p-3 rounded-2xl w-24">
+            <span className="w-2 h-2 bg-dom-blue rounded-full dot1"/>
+            <span className="w-2 h-2 bg-dom-blue rounded-full dot2"/>
+            <span className="w-2 h-2 bg-dom-blue rounded-full dot3"/>
+          </div>
+        )}
+        <div ref={bottom}/>
+      </div>
+
+      {/* input bar */}
+      <div className="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+        <button onClick={voice} title="Voice Input" className={`p-2.5 rounded-xl transition ${listening?'bg-dom-red text-white pulse-glow':'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>🎤</button>
+        <input
+          type="text" value={input}
+          onChange={e=>setInput(e.target.value)}
+          onKeyDown={e=>e.key==='Enter'&&send()}
+          placeholder={listening?'Listening…':'Ask about pizzas, deals, tracking…'}
+          className="flex-1 bg-slate-100 text-slate-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl outline-none border border-slate-200 focus:border-dom-blue transition"
+        />
+        <button onClick={()=>send()} disabled={!input.trim()} className="bg-dom-red disabled:opacity-50 text-white p-2.5 rounded-xl transition hover:bg-red-700">➤</button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+//  MAIN APP
+// ─────────────────────────────────────────────
+function App() {
+  const [store, setStore] = useState(stores[0]);
+  const [search, setSearch] = useState('');
+  const [cat, setCat] = useState('all');
+  const [diet, setDiet] = useState('ALL');
+  const [maxP, setMaxP] = useState(900);
+
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+  const [view, setView] = useState('split'); // 'chat' | 'menu' | 'split'
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [order, setOrder] = useState(null);
+  const [trackerOpen, setTrackerOpen] = useState(false);
+
+  const cartCount = cart.reduce((a,i)=>a+i.qty,0);
+
+  function addToCart(item) {
+    setCart(prev=>{
+      const idx=prev.findIndex(i=>i.id===item.id&&i.size===item.size);
+      if(idx>-1){const u=[...prev];u[idx].qty++;return u;}
+      return [...prev,{...item,qty:1}];
+    });
+    setCartOpen(true);
+  }
+
+  function updateQty(idx,q) {
+    if(q<=0){setCart(c=>c.filter((_,i)=>i!==idx));return;}
+    setCart(c=>c.map((i,n)=>n===idx?{...i,qty:q}:i));
+  }
+
+  function checkout(total) {
+    const o={id:'DOM-'+Math.floor(10000+Math.random()*90000),total,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+    setOrder(o); setCart([]); setCartOpen(false); setTrackerOpen(true);
+    // mini confetti using canvas
+    if(window.confettiCanvas) window.confettiCanvas();
+  }
+
+  function applyFromChat(code) {
+    const c=coupons.find(x=>x.code===code.toUpperCase());
+    if(c){setAppliedCoupon(c);setCartOpen(true);}
+  }
+
+  const filtered = useMemo(()=>menuItems.filter(i=>{
+    if(cat!=='all'&&i.cat!==cat) return false;
+    if(diet==='VEG'&&i.diet!=='Veg') return false;
+    if(diet==='NONVEG'&&i.diet!=='Non-Veg') return false;
+    if((i.price.M||i.price.R||i.price.S)>maxP) return false;
+    if(search.trim()&&!i.name.toLowerCase().includes(search.toLowerCase())&&!i.desc.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  }),[cat,diet,maxP,search]);
+
+  const tabs=[
+    {id:'all',l:'🍕 All Items'},{id:'veg',l:'🥦 Veg Pizzas'},{id:'nonveg',l:'🍗 Non-Veg'},
+    {id:'mania',l:'⚡ Pizza Mania'},{id:'sides',l:'🥖 Sides'},{id:'desserts',l:'🍫 Desserts'}
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-100">
+      {/* ── HEADER ── */}
+      <header className="sticky top-0 z-40 bg-dom-blue text-white shadow-lg">
+        <div className="bg-dom-blue-dk text-[11px] font-semibold py-1.5 px-4 flex justify-between text-slate-200">
+          <span>🏍️ <strong className="text-dom-red">30-MIN</strong> Hot Pizza Delivery Guarantee or FREE!</span>
+          <span className="hidden md:block">📞 1800-208-1234</span>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3 justify-between">
+          {/* Brand */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 bg-dom-red rounded-lg flex items-center justify-center font-black text-xl text-white shadow">D</div>
+            <div>
+              <div className="font-black text-base leading-none">Domino's <span className="text-dom-red">Pizza</span></div>
+              <div className="text-[10px] text-blue-200 font-semibold">INDIA · AI CHATBOT</div>
+            </div>
+          </div>
+
+          {/* Store */}
+          <div className="hidden md:flex items-center gap-1.5 bg-blue-900/40 border border-blue-400/30 px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+            <span>📍</span>
+            <select value={store} onChange={e=>setStore(e.target.value)} className="bg-transparent text-white font-semibold outline-none cursor-pointer pr-1 text-xs">
+              {stores.map(s=><option key={s} value={s} className="text-slate-900">{s}</option>)}
+            </select>
+          </div>
+
+          {/* Search */}
+          <div className="flex-1 max-w-xs hidden sm:block relative">
+            <input type="text" placeholder="Search pizza, sides, drinks…" value={search} onChange={e=>setSearch(e.target.value)}
+              className="w-full bg-white text-slate-900 text-xs font-medium pl-8 pr-3 py-2 rounded-full outline-none"/>
+            <span className="absolute left-2.5 top-2 text-slate-400 text-xs">🔍</span>
+          </div>
+
+          {/* Buttons */}
+          <div className="flex items-center gap-2">
+            {/* View Toggle */}
+            <div className="flex items-center bg-blue-900/40 rounded-xl p-1 gap-1 border border-blue-400/30">
+              {[['chat','💬'],['split','⚡'],['menu','🍕']].map(([v,icon])=>(
+                <button key={v} onClick={()=>setView(v)} className={`px-2.5 py-1 text-xs font-bold rounded-lg transition ${view===v?'bg-dom-red text-white':'text-blue-200 hover:text-white'}`}>{icon}</button>
+              ))}
+            </div>
+
+            {/* Cart */}
+            <button onClick={()=>setCartOpen(true)} className="bg-dom-yellow hover:bg-amber-600 text-slate-900 font-bold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 shadow">
+              🛒 {cartCount>0&&<span className="bg-dom-red text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">{cartCount}</span>}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ── BODY ── */}
+      <main className="flex-1 flex max-w-7xl mx-auto w-full">
+
+        {/* ── MENU PANEL ── */}
+        {(view==='menu'||view==='split')&&(
+          <div className={`flex-1 overflow-y-auto ${view==='split'?'w-0 min-w-0 flex-[3]':''}`}>
+            {/* Coupons banner */}
+            <div className="m-4 bg-gradient-to-r from-dom-blue to-blue-900 rounded-2xl p-5 text-white">
+              <p className="text-xs font-black text-dom-yellow uppercase tracking-wider mb-1">🏷️ Active Promos</p>
+              <h2 className="text-lg font-extrabold mb-3">Exclusive Pizza Savings</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {coupons.map(c=>(
+                  <div key={c.code} className="bg-white text-slate-900 rounded-xl p-3 shadow">
+                    <p className="text-[10px] font-extrabold text-dom-yellow">{c.tag}</p>
+                    <p className="font-black text-dom-blue text-base">{c.code}</p>
+                    <p className="font-bold text-xs">{c.label}</p>
+                    <p className="text-[10px] text-slate-500 mb-2 line-clamp-2">{c.detail}</p>
+                    <button onClick={()=>{setAppliedCoupon(c);setCartOpen(true);}} className="w-full bg-dom-red text-white text-[10px] font-bold py-1.5 rounded-lg">Apply</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Category tabs + filters */}
+            <div className="px-4 mb-4">
+              <div className="flex gap-2 scroll-hide mb-3">
+                {tabs.map(t=>(
+                  <button key={t.id} onClick={()=>setCat(t.id)} className={`px-3.5 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition shadow-sm ${cat===t.id?'bg-dom-blue text-white scale-105':'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}`}>
+                    {t.l}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between">
+                <div className="flex gap-2 items-center">
+                  <span className="text-[11px] font-bold text-slate-500">Diet:</span>
+                  {[['ALL','All'],['VEG','🥦 Veg'],['NONVEG','🍗 Non-Veg']].map(([k,l])=>(
+                    <button key={k} onClick={()=>setDiet(k)} className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${diet===k?k==='VEG'?'bg-emerald-600 text-white':k==='NONVEG'?'bg-rose-600 text-white':'bg-slate-900 text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{l}</button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-500">Max:</span>
+                  <input type="range" min="50" max="900" step="50" value={maxP} onChange={e=>setMaxP(+e.target.value)} className="w-24 accent-dom-red"/>
+                  <span className="text-xs font-extrabold text-dom-blue bg-blue-50 px-2 py-0.5 rounded border border-blue-100">₹{maxP}</span>
+                </div>
+                <button onClick={()=>setBuilderOpen(true)} className="text-amber-900 bg-amber-50 border border-amber-300 font-bold text-xs px-3 py-1.5 rounded-lg hover:bg-amber-100 transition">🛠️ Custom Builder</button>
+              </div>
+            </div>
+
+            {/* Menu grid */}
+            <div className="px-4 pb-8">
+              <p className="text-sm font-bold text-slate-700 mb-4">{filtered.length} items</p>
+              {filtered.length===0 ? (
+                <div className="bg-white rounded-2xl p-10 text-center border border-slate-200">
+                  <p className="text-5xl mb-3">🍕</p>
+                  <h3 className="font-bold text-slate-800">No items match your filters</h3>
+                  <button onClick={()=>{setDiet('ALL');setMaxP(900);setCat('all');setSearch('');}} className="mt-3 bg-dom-red text-white text-xs font-bold px-4 py-2 rounded-xl">Reset Filters</button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filtered.map(item=><PizzaCard key={item.id} item={item} onAdd={addToCart}/>)}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── CHAT PANEL ── */}
+        {(view==='chat'||view==='split')&&(
+          <div className={`flex flex-col border-l border-slate-200 ${view==='split'?'flex-[2] min-w-[340px] max-w-md':view==='chat'?'flex-1':''}`} style={{height:'calc(100vh - 84px)', position:'sticky', top:'84px'}}>
+            <ChatWidget onAddToCart={addToCart} onOpenBuilder={()=>setBuilderOpen(true)} onApplyCoupon={applyFromChat}/>
+          </div>
+        )}
+      </main>
+
+      {/* ── FOOTER ── */}
+      <footer className="bg-slate-900 text-slate-400 text-xs py-6 px-4 text-center border-t border-slate-800">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2"><span className="w-6 h-6 bg-dom-red rounded font-black text-white flex items-center justify-center text-xs">D</span><span className="text-white font-bold text-sm">Domino's India AI Chatbot</span></div>
+          <span>© 2026 Academic Project · 69 Menu Items · Hybrid NLP · Voice Input · Live Tracker</span>
+          <div className="flex gap-3 text-slate-300"><span>30-Min Guarantee</span><span>·</span><span>Voice Commands</span><span>·</span><span>Live Tracking</span></div>
+        </div>
+      </footer>
+
+      {/* ── MODALS ── */}
+      {builderOpen&&<PizzaBuilder onClose={()=>setBuilderOpen(false)} onAdd={item=>{addToCart(item);setBuilderOpen(false);}}/>}
+      <CartDrawer cart={cart} isOpen={cartOpen} onClose={()=>setCartOpen(false)} onQty={updateQty} appliedCoupon={appliedCoupon} setAppliedCoupon={setAppliedCoupon} onCheckout={checkout}/>
+      {trackerOpen&&order&&<OrderTracker order={order} onClose={()=>setTrackerOpen(false)}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
